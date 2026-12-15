@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060912">
+  <title>Midnight Vault · A play-money casino</title>
+  <meta name="description" content="Midnight Vault is a play-money casino with slots, blackjack, roulette, video poker, crash and an arcade. No real-money gambling.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060912'/%3E%3Cpath d='M32 9 51 32 32 55 13 32Z' fill='%23f4c95d'/%3E%3Cpath d='M32 18 43 32 32 46 21 32Z' fill='%23060912'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="midnight">
+
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+  <div id="cursorAura" aria-hidden="true"></div>
+  <div id="companion" class="companion hidden" aria-hidden="true"></div>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-lobby" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+    <symbol id="i-slots" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7.5h1M12 7.5h1M16 7.5h1M8 12h1M12 12h1M16 12h1M9 16.5h6"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="9" y="3" width="10" height="15" rx="2"/><path d="M6 6 4.8 7.2A2 2 0 0 0 4.2 8.6V19a2 2 0 0 0 2 2h8"/><path d="M14 15a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 0 0 5Z"/></symbol>
+    <symbol id="i-roulette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M18.4 5.6l-4.2 4.2M9.8 14.2l-4.2 4.2"/></symbol>
+    <symbol id="i-poker" viewBox="0 0 24 24"><path d="M12 3c2.5 3 6 5.2 6 8.5A3.5 3.5 0 0 1 12 14a3.5 3.5 0 0 1-6-2.5C6 8.2 9.5 6 12 3Z"/><path d="M12 12v7M9 21c0-2 1.5-3.5 3-4 1.5.5 3 2 3 4"/></symbol>
+    <symbol id="i-crash" viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></symbol>
+    <symbol id="i-arcade" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 4.9l-1.1 5a2.5 2.5 0 0 1-4.4 1.2L14 17h-4l-1.4 2.1a2.5 2.5 0 0 1-4.4-1.2l-1.1-5A4 4 0 0 1 7 8Z"/><path d="M8 12v3M6.5 13.5h3"/><circle cx="16" cy="12.5" r=".6"/><circle cx="17.8" cy="14.3" r=".6"/></symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4M8 21h8M10 21v-2h4v2"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-8M11 20V4M17 20v-5M21 20H3"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></symbol>
+    <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6M12 12l-6 6M12 12l6-6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></symbol>
+    <symbol id="i-baccarat" viewBox="0 0 24 24"><rect x="4" y="7" width="10" height="14" rx="2"/><rect x="10" y="3" width="10" height="14" rx="2"/><path d="M15 8h.01M15 11h.01"/></symbol>
+    <symbol id="i-mines" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M17 15.8 19.2 18 17 20.2 14.8 18Z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="9" cy="15" r=".9"/><circle cx="15" cy="15" r=".9"/></symbol>
+    <symbol id="i-safe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></symbol>
+    <symbol id="i-ladder" viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/></symbol>
+    <symbol id="i-hilo" viewBox="0 0 24 24"><rect x="3" y="6" width="8" height="12" rx="2"/><rect x="13" y="6" width="8" height="12" rx="2"/><path d="M7 14V10M5.5 11.5 7 10l1.5 1.5M17 10v4M15.5 12.5 17 14l1.5-1.5"/></symbol>
+    <symbol id="i-combo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="brand" data-go="lobby" aria-label="Midnight Vault home">
+        <span class="brand-mark"><span>◆</span></span>
+        <span class="brand-text">MIDNIGHT <em>VAULT</em></span>
+      </button>
+      <div class="rank-pill" id="rankPill" title="Your current title">
+        <span class="rank-gem">◆</span><b id="rankTitle">Newcomer</b>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="balance-pill" id="balancePill" data-go="stats" title="Your chips">
+        <svg class="icon"><use href="#i-chip"/></svg>
+        <span id="balanceValue">1,000</span>
+        <i class="balance-glow"></i>
+      </button>
+      <div class="level-pill" title="Vault level">
+        <span class="level-num">LV <b id="levelValue">1</b></span>
+        <span class="xp-track"><i id="xpFill"></i></span>
+      </div>
+      <button class="icon-btn" id="dailyBtn" aria-label="Daily wheel" title="Daily wheel">
+        <svg class="icon"><use href="#i-wheel"/></svg>
+        <span class="ping hidden" id="dailyPing"></span>
+      </button>
+      <button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Sound">
+        <svg class="icon"><use id="soundIconUse" href="#i-sound"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">
+        <svg class="icon"><use href="#i-settings"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidenav" aria-label="Main navigation">
+      <div class="nav-group">
+        <button class="nav-item active" data-go="lobby"><svg class="icon"><use href="#i-lobby"/></svg><span>Lobby</span></button>
+        <button class="nav-item" data-go="slots"><svg class="icon"><use href="#i-slots"/></svg><span>Slots</span></button>
+        <button class="nav-item" data-go="blackjack"><svg class="icon"><use href="#i-cards"/></svg><span>Blackjack</span></button>
+        <button class="nav-item" data-go="baccarat"><svg class="icon"><use href="#i-baccarat"/></svg><span>Baccarat</span></button>
+        <button class="nav-item" data-go="roulette"><svg class="icon"><use href="#i-roulette"/></svg><span>Roulette</span></button>
+        <button class="nav-item" data-go="dice"><svg class="icon"><use href="#i-dice"/></svg><span>Dice</span></button>
+        <button class="nav-item" data-go="poker"><svg class="icon"><use href="#i-poker"/></svg><span>Video Poker</span></button>
+        <button class="nav-item" data-go="mines"><svg class="icon"><use href="#i-mines"/></svg><span>Mines</span></button>
+        <button class="nav-item" data-go="safe"><svg class="icon"><use href="#i-safe"/></svg><span>Vault Cracker</span></button>
+        <button class="nav-item" data-go="ladder"><svg class="icon"><use href="#i-ladder"/></svg><span>Ladder</span></button>
+        <button class="nav-item" data-go="hilo"><svg class="icon"><use href="#i-hilo"/></svg><span>Hi-Lo</span></button>
+        <button class="nav-item" data-go="combo"><svg class="icon"><use href="#i-combo"/></svg><span>Vault Combo</span></button>
+        <button class="nav-item" data-go="crash"><svg class="icon"><use href="#i-crash"/></svg><span>Crash</span></button>
+        <button class="nav-item" data-go="arcade"><svg class="icon"><use href="#i-arcade"/></svg><span>Arcade</span></button>
+      </div>
+      <div class="nav-sep"></div>
+      <div class="nav-group">
+        <button class="nav-item" data-go="shop"><svg class="icon"><use href="#i-shop"/></svg><span>Boutique</span></button>
+        <button class="nav-item" data-go="achievements"><svg class="icon"><use href="#i-trophy"/></svg><span>Achievements</span></button>
+        <button class="nav-item" data-go="stats"><svg class="icon"><use href="#i-stats"/></svg><span>Stats</span></button>
+      </div>
+      <div class="nav-foot">
+        <span class="nav-foot-mark">◆</span>
+        <p>Play-money only.<br>No cash value. No real gambling.</p>
+      </div>
+    </nav>
+
+    <main class="main" id="main">
+
+      <!-- ============ LOBBY ============ -->
+      <section class="view active" id="view-lobby">
+        <div class="hero panel">
+          <div class="hero-copy">
+            <span class="eyebrow"><i class="live-dot"></i> Open all night · play money only</span>
+            <h1>Where the night <em>hits different.</em></h1>
+            <p>Slots, cards, roulette and a crash game with real bite. Earn chips, climb the Vault ranks and unlock things actually worth showing off.</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" data-go="slots">Enter the floor</button>
+              <button class="btn btn-ghost" id="heroDailyBtn">Daily wheel</button>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-orb orb-a"></div>
+            <div class="hero-orb orb-b"></div>
+            <div class="hero-monogram">V</div>
+            <div class="vault-door">
+              <div class="vd-ring vd-ring-a"></div>
+              <div class="vd-ring vd-ring-b"></div>
+              <div class="vd-spokes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="vd-hub">◆</div>
+            </div>
+            <div class="float-card fc-a"><span class="fc-rank">A</span><span class="fc-suit">♠</span></div>
+            <div class="float-card fc-b"><span class="fc-rank">7</span><span class="fc-suit red">♦</span></div>
+            <div class="float-chip chip-a"><span>1K</span></div>
+            <div class="float-chip chip-b"><span>25</span></div>
+            <div class="float-spark fs-a">✦</div>
+            <div class="float-spark fs-b">✦</div>
+          </div>
+        </div>
+
+        <div class="quick-stats">
+          <div class="quick-stat"><span class="qs-icon">◆</span><div><b id="qsBalance">1,000</b><small>chips in hand</small></div></div>
+          <div class="quick-stat"><span class="qs-icon">✦</span><div><b id="qsLevel">1</b><small>vault level</small></div></div>
+          <div class="quick-stat"><span class="qs-icon">♛</span><div><b id="qsBiggest">0</b><small>biggest win</small></div></div>
+          <div class="quick-stat"><span class="qs-icon">◈</span><div><b id="qsItems">0</b><small>unlocks owned</small></div></div>
+        </div>
+
+        <div class="section-head">
+          <div><span class="eyebrow">The floor</span><h2>Pick your poison</h2></div>
+          <button class="text-link" data-go="stats">Your stats <svg class="icon"><use href="#i-arrow"/></svg></button>
+        </div>
+
+        <div class="game-grid">
+          <article class="game-card" data-go="slots" tabindex="0" role="button" style="--accent:#ff5d8f;--accent-2:#ff9d5c">
+            <div class="game-art"><span class="art-emoji">🎰</span><span class="art-tag">3 + 1 machines</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Slots</h3><p>Fruity classics, dragon volatility and a cosmic jackpot.</p><span class="game-cta">Play now <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="blackjack" tabindex="0" role="button" style="--accent:#41d195;--accent-2:#1f8f6b">
+            <div class="game-art"><span class="art-emoji">🂡</span><span class="art-tag">6-deck shoe</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Blackjack</h3><p>Beat the dealer. Blackjack pays 3:2 and doubles pay double.</p><span class="game-cta">Take a seat <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="roulette" tabindex="0" role="button" style="--accent:#ff5a5f;--accent-2:#8d1f2c">
+            <div class="game-art"><span class="art-emoji">🎡</span><span class="art-tag">European wheel</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Roulette</h3><p>One zero, thirty-seven chances to feel something.</p><span class="game-cta">Place a chip <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="poker" tabindex="0" role="button" style="--accent:#a47bff;--accent-2:#5c3fa8">
+            <div class="game-art"><span class="art-emoji">♠️</span><span class="art-tag">Jacks or better</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Video Poker</h3><p>Hold, draw and chase the 800× royal. Pure skill, pure luck.</p><span class="game-cta">Deal me in <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="baccarat" tabindex="0" role="button" style="--accent:#41d195;--accent-2:#d4b25c">
+            <div class="game-art"><span class="art-emoji">🃏</span><span class="art-tag">Punto banco</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Baccarat</h3><p>Player, banker or tie. The most elegant coin toss in the building.</p><span class="game-cta">Pick a side <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="mines" tabindex="0" role="button" style="--accent:#4fd6ff;--accent-2:#2f8f6f">
+            <div class="game-art"><span class="art-emoji">💎</span><span class="art-tag">25 tiles · cash out</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Mines</h3><p>Flip tiles, dodge the bombs, bank the multiplier before it goes wrong.</p><span class="game-cta">Start digging <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="dice" tabindex="0" role="button" style="--accent:#ff9d5c;--accent-2:#d44b4b">
+            <div class="game-art"><span class="art-emoji">🎲</span><span class="art-tag">Big · small · triple</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Dice</h3><p>Three dice, one call. Small, big or the 30:1 triple.</p><span class="game-cta">Roll them <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="safe" tabindex="0" role="button" style="--accent:#f4c95d;--accent-2:#41d195">
+            <div class="game-art"><span class="art-emoji">🗝️</span><span class="art-tag">Original · timing</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Vault Cracker</h3><p>Stop the dial in the gold arc. Three locks and the vault is yours.</p><span class="game-cta">Crack it <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="ladder" tabindex="0" role="button" style="--accent:#a47bff;--accent-2:#4fd6ff">
+            <div class="game-art"><span class="art-emoji">🪜</span><span class="art-tag">Original · press your luck</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Lucky Ladder</h3><p>Every rung pays more and risks more. Climb or cash before you fall.</p><span class="game-cta">Start climbing <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="hilo" tabindex="0" role="button" style="--accent:#41d195;--accent-2:#f4c95d">
+            <div class="game-art"><span class="art-emoji">🃏</span><span class="art-tag">Higher or lower</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Hi-Lo</h3><p>Guess the next card and let the chain multiplier climb. Ties push.</p><span class="game-cta">Call it <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="combo" tabindex="0" role="button" style="--accent:#a47bff;--accent-2:#ff5d8f">
+            <div class="game-art"><span class="art-emoji">🧩</span><span class="art-tag">Deduction · 7 guesses</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Vault Combo</h3><p>Crack a four-symbol code with exact and near-miss clues.</p><span class="game-cta">Break the code <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="crash" tabindex="0" role="button" style="--accent:#4fd6ff;--accent-2:#1b6f9b">
+            <div class="game-art"><span class="art-emoji">🚀</span><span class="art-tag">Cash out or bust</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Crash</h3><p>Watch the multiplier climb. Get out before the floor disappears.</p><span class="game-cta">Light the fuse <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+          <article class="game-card" data-go="arcade" tabindex="0" role="button" style="--accent:#f4c95d;--accent-2:#b07d1f">
+            <div class="game-art"><span class="art-emoji">🐤</span><span class="art-tag">Vault Bird</span><span class="art-orb"></span></div>
+            <div class="game-info"><h3>Arcade</h3><p>Flap for chips on the cabinet. Daily ticket cap keeps it honest.</p><span class="game-cta">Insert coin <svg class="icon"><use href="#i-arrow"/></svg></span></div>
+          </article>
+        </div>
+
+        <div class="lobby-feature-row">
+          <article class="jackpot-card panel">
+            <span class="eyebrow">Progressive</span>
+            <h3>Vault Jackpot</h3>
+            <div class="jackpot-number" id="lobbyJackpot">5,000</div>
+            <p>Every spin feeds it. Three crowns on a line takes the whole thing.</p>
+            <button class="btn btn-primary" data-go="slots">Chase it</button>
+          </article>
+          <article class="daily-card panel">
+            <span class="eyebrow">Every 24 hours</span>
+            <h3>The Daily Wheel</h3>
+            <p>One free spin a day. Chips, free spins and the occasional monster drop.</p>
+            <button class="btn btn-ghost" id="dailyCardBtn">Spin the wheel</button>
+            <span class="daily-countdown" id="dailyCountdown">Ready now</span>
+          </article>
+          <article class="shop-teaser panel">
+            <span class="eyebrow">Boutique</span>
+            <h3>Things worth wanting</h3>
+            <p>Comet trails, confetti cannons, arcade cabinets and a cat that brings luck.</p>
+            <button class="btn btn-ghost" data-go="shop">Browse the boutique</button>
+          </article>
+        </div>
+
+        <footer class="disclaimer">Midnight Vault is a play-money game. Chips have no cash value and nothing here is real-money gambling.</footer>
+      </section>
+
+      <!-- ============ SLOTS ============ -->
+      <section class="view" id="view-slots">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · slots</span><h1>Slot parlor</h1></div>
+          <div class="jackpot-ticker"><span>Vault jackpot</span><b id="slotsJackpot">5,000</b></div>
+        </div>
+        <div class="machine-tabs" id="machineTabs"></div>
+        <div class="slot-layout">
+          <div class="slot-cabinet" id="slotCabinet">
+            <div class="cabinet-head">
+              <div><span class="cabinet-kicker" id="slotKicker">Low stakes · fast hits</span><h2 id="slotName">Neon Fruits</h2></div>
+              <div class="cabinet-badges">
+                <span class="free-spin-badge hidden" id="freeSpinBadge">✦ <b id="freeSpinCount">0</b> free spins <em id="freeSpinBet"></em></span>
+              </div>
+            </div>
+            <div class="reel-window" id="reelWindow">
+              <div class="reels" id="reels"></div>
+              <div class="reel-shine"></div>
+              <div class="slot-win-banner" id="slotWinBanner" aria-live="polite"></div>
+            </div>
+            <div class="cabinet-controls">
+              <div class="bet-control" id="slotBetControl"></div>
+              <button class="btn btn-primary spin-btn" id="slotSpinBtn"><span>Spin</span><small id="slotSpinCost">10</small></button>
+            </div>
+            <div class="cabinet-foot">
+              <span id="slotLineInfo">5 paylines · min 10</span>
+              <button class="text-link" id="slotPaytableToggle">Paytable</button>
+            </div>
+          </div>
+          <aside class="slot-side">
+            <div class="panel side-panel">
+              <div class="panel-head"><h3>Recent wins</h3><span class="tiny">this session</span></div>
+              <div class="recent-wins" id="recentWins"><p class="empty-note">No wins yet. The reels are warm.</p></div>
+            </div>
+            <div class="panel side-panel paytable-panel" id="slotPaytablePanel">
+              <div class="panel-head"><h3>Paytable</h3><span class="tiny" id="slotPaytableMachine">Neon Fruits</span></div>
+              <div class="paytable" id="slotPaytable"></div>
+              <p class="paytable-note">Pays shown are per payline, multiplied by your bet. Wins on multiple lines add up. Crowns are wild.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ BLACKJACK ============ -->
+      <section class="view" id="view-blackjack">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · cards</span><h1>Blackjack</h1></div>
+          <div class="rule-chip">3:2 blackjack · dealer stands soft 17</div>
+        </div>
+        <div class="table blackjack-table panel" id="blackjackTable">
+          <div class="table-watermark" aria-hidden="true">♠ ♥ ♦ ♣</div>
+          <div class="shoe-tag">6-deck shoe · <span id="shoeLeft">312</span> cards</div>
+          <div class="hand-row dealer-row">
+            <div class="hand-meta"><span>Dealer</span><b id="dealerScore">–</b></div>
+            <div class="cards" id="dealerCards"></div>
+          </div>
+          <div class="bj-center">
+            <div class="bj-message" id="bjMessage" aria-live="polite">Place your bet and deal.</div>
+            <div class="bj-bet-display hidden" id="bjBetDisplay">Bet <b id="bjBetValue">50</b></div>
+          </div>
+          <div class="hand-row player-row">
+            <div class="hand-meta"><span>You</span><b id="playerScore">–</b></div>
+            <div class="cards" id="playerCards"></div>
+          </div>
+          <div class="bj-controls" id="bjControls">
+            <div class="bet-control" id="bjBetControl"></div>
+            <div class="action-row">
+              <button class="btn btn-primary" id="bjDealBtn">Deal</button>
+              <button class="btn" id="bjHitBtn" disabled>Hit</button>
+              <button class="btn" id="bjStandBtn" disabled>Stand</button>
+              <button class="btn" id="bjDoubleBtn" disabled>Double</button>
+            </div>
+            <div class="coach-hint hidden" id="coachHint"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ROULETTE ============ -->
+      <section class="view" id="view-roulette">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · wheel</span><h1>Roulette</h1></div>
+          <div class="rule-chip">European wheel · single zero · 35:1 straight</div>
+        </div>
+        <div class="roulette-layout">
+          <div class="wheel-panel panel">
+            <div class="wheel-stage" aria-hidden="true">
+              <div class="wheel" id="rouletteWheel"></div>
+              <div class="wheel-hub">MV</div>
+              <div class="wheel-pointer"></div>
+              <div class="ball-orbit" id="rouletteBall"><i></i></div>
+            </div>
+            <div class="roulette-result" id="rouletteResult" aria-live="polite">Place your bets</div>
+            <div class="history-row" id="rouletteHistory"></div>
+          </div>
+          <div class="betting-panel panel">
+            <div class="betting-head">
+              <div><span class="eyebrow">Chip</span><div class="chip-row" id="chipRow"></div></div>
+              <div class="bet-total">On the table <b id="rouletteTotal">0</b></div>
+            </div>
+            <div class="roulette-table" id="rouletteTable"></div>
+            <div class="bet-actions">
+              <button class="btn btn-ghost" id="rouletteUndo">Undo</button>
+              <button class="btn btn-ghost" id="rouletteClear">Clear</button>
+              <button class="btn btn-primary" id="rouletteSpinBtn">Spin</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VIDEO POKER ============ -->
+      <section class="view" id="view-poker">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · video poker</span><h1>Video Poker</h1></div>
+          <div class="rule-chip">Jacks or Better · 9/6 paytable</div>
+        </div>
+        <div class="poker-layout">
+          <div class="poker-table panel">
+            <div class="vp-top">
+              <span class="eyebrow">Hold · draw · repeat</span>
+              <div class="vp-message" id="vpMessage" aria-live="polite">Place a bet and deal.</div>
+            </div>
+            <div class="vp-cards" id="vpCards"></div>
+            <div class="vp-controls">
+              <div class="bet-control" id="vpBetControl"></div>
+              <button class="btn btn-primary" id="vpDealBtn">Deal</button>
+            </div>
+          </div>
+          <aside class="panel vp-paytable-panel">
+            <div class="panel-head"><h3>Paytable</h3><span class="tiny">per bet</span></div>
+            <div class="vp-paytable" id="vpPaytable"></div>
+            <p class="paytable-note">Royal flush pays 800× on a max bet. Hold the cards you like, then draw.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ CRASH ============ -->
+      <section class="view" id="view-crash">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · multiplier</span><h1>Crash</h1></div>
+          <div class="rule-chip">99% return · cash out any time</div>
+        </div>
+        <div class="crash-layout">
+          <div class="crash-stage panel">
+            <canvas id="crashCanvas" aria-hidden="true"></canvas>
+            <div class="crash-overlay">
+              <div class="crash-mult" id="crashMultiplier">1.00×</div>
+              <div class="crash-status" id="crashStatus" aria-live="polite">Place your bet and launch</div>
+            </div>
+          </div>
+          <aside class="crash-side panel">
+            <div class="bet-control" id="crashBetControl"></div>
+            <label class="field"><span>Auto cash out at</span><input id="crashAutoInput" type="number" min="1.01" step="0.1" placeholder="e.g. 2.00" inputmode="decimal"></label>
+            <button class="btn btn-primary crash-action" id="crashActionBtn">Launch</button>
+            <div class="crash-preview" id="crashPreview">Cash out value: <b>–</b></div>
+            <div class="panel-head"><h3>Recent flights</h3></div>
+            <div class="crash-history" id="crashHistory"><span class="empty-note">No flights yet.</span></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ BACCARAT ============ -->
+      <section class="view" id="view-baccarat">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · cards</span><h1>Baccarat</h1></div>
+          <div class="rule-chip">8-deck shoe · banker 0.95:1 · tie 8:1</div>
+        </div>
+        <div class="table baccarat-table panel">
+          <div class="table-watermark" aria-hidden="true">♦ ♣ ♥ ♠</div>
+          <div class="shoe-tag">8-deck shoe · <span id="baccaratShoeLeft">416</span> cards</div>
+          <div class="baccarat-hands">
+            <div class="baccarat-hand">
+              <div class="hand-meta"><span>Player</span><b id="baccaratPlayerScore">–</b></div>
+              <div class="cards" id="baccaratPlayerCards"></div>
+            </div>
+            <div class="baccarat-hand">
+              <div class="hand-meta"><span>Banker</span><b id="baccaratBankerScore">–</b></div>
+              <div class="cards" id="baccaratBankerCards"></div>
+            </div>
+          </div>
+          <div class="baccarat-center">
+            <div class="bj-message" id="baccaratMessage" aria-live="polite">Place your bet.</div>
+            <div class="bj-bet-display hidden" id="baccaratBetDisplay">Bet <b id="baccaratBetValue">50</b></div>
+          </div>
+          <div class="baccarat-controls">
+            <div class="bet-control" id="baccaratBetControl"></div>
+            <div class="choice-row baccarat-choices" id="baccaratChoices">
+              <button class="choice active" data-baccarat="player">Player <small>1:1</small></button>
+              <button class="choice" data-baccarat="banker">Banker <small>0.95:1</small></button>
+              <button class="choice" data-baccarat="tie">Tie <small>8:1</small></button>
+            </div>
+            <button class="btn btn-primary" id="baccaratDealBtn">Deal</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ DICE ============ -->
+      <section class="view" id="view-dice">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · dice</span><h1>Dice</h1></div>
+          <div class="rule-chip">3 dice · small/big 1:1 · triple 30:1</div>
+        </div>
+        <div class="dice-layout">
+          <div class="dice-stage panel">
+            <div class="dice-row" id="diceRow"></div>
+            <div class="dice-total" id="diceTotal">Total <b>–</b></div>
+            <div class="arcade-result" id="diceResult" aria-live="polite">Place your bet and roll.</div>
+          </div>
+          <aside class="dice-side panel">
+            <div class="bet-control" id="diceBetControl"></div>
+            <div class="choice-row dice-choices" id="diceChoices">
+              <button class="choice active" data-dice="low">Small <small>4–10 · 1:1</small></button>
+              <button class="choice" data-dice="high">Big <small>11–17 · 1:1</small></button>
+              <button class="choice" data-dice="triple">Triple <small>30:1</small></button>
+            </div>
+            <button class="btn btn-primary arcade-go" id="diceRollBtn">Roll the dice</button>
+            <p class="tiny">Three dice. A triple beats Small and Big.</p>
+            <div class="arcade-history" id="diceHistory"><span class="empty-note">No rolls yet.</span></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ MINES ============ -->
+      <section class="view" id="view-mines">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · grid</span><h1>Mines</h1></div>
+          <div class="rule-chip">5×5 · 3–10 mines · cash out any time</div>
+        </div>
+        <div class="mines-layout">
+          <div class="mines-board-wrap panel">
+            <div class="mines-board" id="minesBoard"></div>
+            <div class="mines-message" id="minesMessage" aria-live="polite">Place a bet and start mining.</div>
+          </div>
+          <aside class="mines-side panel">
+            <div class="bet-control" id="minesBetControl"></div>
+            <div class="mine-count">
+              <span class="eyebrow">Mines</span>
+              <div class="choice-row" id="mineCountRow">
+                <button class="choice active" data-mines="3">3</button>
+                <button class="choice" data-mines="5">5</button>
+                <button class="choice" data-mines="8">8</button>
+                <button class="choice" data-mines="10">10</button>
+              </div>
+            </div>
+            <div class="mines-mult"><span>Current multiplier</span><b id="minesMultiplier">1.00×</b></div>
+            <div class="mines-cash"><span>Cash out value</span><b id="minesCashValue">–</b></div>
+            <button class="btn btn-primary arcade-go" id="minesStartBtn">Start mining</button>
+            <button class="btn btn-ghost" id="minesCashBtn" disabled>Cash out</button>
+            <p class="tiny">Each gem raises the multiplier. One mine ends the round. 97% return, 500× cap.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ VAULT CRACKER ============ -->
+      <section class="view" id="view-safe">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · original</span><h1>Vault Cracker</h1></div>
+          <div class="rule-chip">3 locks · timing · cash out any time</div>
+        </div>
+        <div class="safe-layout">
+          <div class="safe-stage panel">
+            <div class="safe-dial" id="safeDial">
+              <div class="safe-ticks"></div>
+              <div class="safe-target" id="safeTarget"></div>
+              <div class="safe-needle" id="safeNeedle"></div>
+              <div class="safe-hub" id="safeHub">◆</div>
+            </div>
+            <div class="safe-locks" id="safeLocks"><span></span><span></span><span></span></div>
+            <div class="arcade-result" id="safeResult" aria-live="polite">Set a bet and start the dial.</div>
+          </div>
+          <aside class="safe-side panel">
+            <div class="bet-control" id="safeBetControl"></div>
+            <div class="mines-mult"><span id="safeValueLabel">Cash out value</span><b id="safeValue">–</b></div>
+            <button class="btn btn-primary arcade-go" id="safeStartBtn">Start the dial</button>
+            <button class="btn btn-ghost hidden" id="safeCashBtn">Cash out</button>
+            <p class="tiny">Stop the needle inside the gold arc. Each lock shrinks the arc and speeds it up. Miss and the round is gone. Three locks pays 5×.</p>
+            <div class="arcade-history" id="safeHistory"><span class="empty-note">No rounds yet.</span></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ LADDER ============ -->
+      <section class="view" id="view-ladder">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · original</span><h1>Lucky Ladder</h1></div>
+          <div class="rule-chip">8 rungs · visible risk · cash out any time</div>
+        </div>
+        <div class="ladder-layout">
+          <div class="ladder-stage panel">
+            <div class="ladder-track" id="ladderTrack"></div>
+            <div class="arcade-result" id="ladderResult" aria-live="polite">Start a climb when you’re ready.</div>
+          </div>
+          <aside class="ladder-side panel">
+            <div class="bet-control" id="ladderBetControl"></div>
+            <div class="mines-mult"><span>Current cash out</span><b id="ladderValue">–</b></div>
+            <button class="btn btn-primary arcade-go" id="ladderStartBtn">Start climbing</button>
+            <button class="btn btn-ghost hidden" id="ladderClimbBtn">Climb</button>
+            <button class="btn btn-ghost hidden" id="ladderCashBtn">Cash out</button>
+            <p class="tiny">Every rung shows its risk. One fall ends the climb. 97% average return.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ HI-LO ============ -->
+      <section class="view" id="view-hilo">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · cards</span><h1>Hi-Lo</h1></div>
+          <div class="rule-chip">Single deck · ties push · cash out any time</div>
+        </div>
+        <div class="hilo-layout">
+          <div class="hilo-stage panel">
+            <div class="hilo-card" id="hiloCard"></div>
+            <div class="hilo-meta">
+              <span id="hiloDeck">Deck –</span>
+              <span id="hiloStreak">Streak 0 · 0×</span>
+            </div>
+            <div class="arcade-result" id="hiloResult" aria-live="polite">Place a bet and deal a card.</div>
+          </div>
+          <aside class="hilo-side panel">
+            <div class="bet-control" id="hiloBetControl"></div>
+            <div class="hilo-choices" id="hiloChoices">
+              <button class="hilo-choice" id="hiloHigher" disabled>Higher <b id="hiloHigherPct">–</b></button>
+              <button class="hilo-choice" id="hiloLower" disabled>Lower <b id="hiloLowerPct">–</b></button>
+            </div>
+            <div class="mines-mult"><span>Cash out</span><b id="hiloCashValue">–</b></div>
+            <button class="btn btn-primary arcade-go" id="hiloDealBtn">Deal a card</button>
+            <button class="btn btn-ghost" id="hiloCashBtn" disabled>Cash out</button>
+            <p class="tiny">The chain pays 1.9×, 3.5×, 6.5×, 12×… up to 136×. Ties push.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ VAULT COMBO ============ -->
+      <section class="view" id="view-combo">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · deduction</span><h1>Vault Combo</h1></div>
+          <div class="rule-chip">4 slots · 6 symbols · 7 guesses</div>
+        </div>
+        <div class="combo-layout">
+          <div class="combo-stage panel">
+            <div class="combo-secret" id="comboSecret"></div>
+            <div class="combo-guess" id="comboGuess"></div>
+            <div class="combo-palette" id="comboPalette"></div>
+            <div class="combo-actions">
+              <button class="btn btn-ghost" id="comboClearBtn">Clear</button>
+              <button class="btn btn-primary" id="comboSubmitBtn" disabled>Submit guess</button>
+            </div>
+            <div class="arcade-result" id="comboResult" aria-live="polite">Place a bet and start cracking.</div>
+          </div>
+          <aside class="combo-side panel">
+            <div class="bet-control" id="comboBetControl"></div>
+            <div class="combo-payouts" id="comboPayouts"></div>
+            <button class="btn btn-primary arcade-go" id="comboStartBtn">Start a code</button>
+            <p class="tiny">◆ exact spot · ◇ right symbol, wrong spot. Solve in fewer guesses for a bigger payout.</p>
+            <div class="combo-history" id="comboHistory"><span class="combo-history-empty">No guesses yet.</span></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ ARCADE ============ -->
+      <section class="view" id="view-arcade">
+        <div class="view-head">
+          <div><span class="eyebrow">The floor · arcade</span><h1>Arcade</h1></div>
+          <div class="arcade-wallet"><svg class="icon"><use href="#i-chip"/></svg><b id="arcadeBalance">1,000</b></div>
+        </div>
+
+        <div class="arcade-tabs" id="arcadeTabs">
+          <button class="arcade-tab active" data-arcade="coin">
+            <span class="at-icon">🪙</span>
+            <span class="at-copy"><b>Coin Flip</b><small>50 / 50 · pays 1.9×</small></span>
+          </button>
+          <button class="arcade-tab" data-arcade="wheel">
+            <span class="at-icon">🎡</span>
+            <span class="at-copy"><b>Lucky Wheel</b><small>Up to 4×</small></span>
+          </button>
+          <button class="arcade-tab" data-arcade="plinko">
+            <span class="at-icon">🔻</span>
+            <span class="at-copy"><b>Plinko</b><small>9 buckets · 8× edges</small></span>
+            <span class="at-lock" data-lock="plinko"><svg class="icon"><use href="#i-lock"/></svg></span>
+          </button>
+          <button class="arcade-tab" data-arcade="bird">
+            <span class="at-icon">🐤</span>
+            <span class="at-copy"><b>Vault Bird</b><small>Flap for chips</small></span>
+            <span class="at-lock" data-lock="bird"><svg class="icon"><use href="#i-lock"/></svg></span>
+          </button>
+          <button class="arcade-tab" data-arcade="breaker">
+            <span class="at-icon">🧱</span>
+            <span class="at-copy"><b>Vault Breaker</b><small>Breakout · 300 cap</small></span>
+          </button>
+          <button class="arcade-tab" data-arcade="snake">
+            <span class="at-icon">🐍</span>
+            <span class="at-copy"><b>Neon Serpent</b><small>Snake · 300 cap</small></span>
+          </button>
+        </div>
+
+        <div class="arcade-panels">
+          <!-- coin flip -->
+          <section class="arcade-panel active" data-arcade-panel="coin">
+            <div class="arcade-play panel">
+              <div class="coin-stage">
+                <div class="coin" id="coinVisual">
+                  <div class="coin-face coin-heads"><span>◆</span><small>MIDNIGHT</small></div>
+                  <div class="coin-face coin-tails"><span>V</span><small>VAULT</small></div>
+                </div>
+              </div>
+              <div class="arcade-result" id="coinResult" aria-live="polite">Call it in the air.</div>
+            </div>
+            <aside class="arcade-actions panel">
+              <div class="bet-control" id="coinBetControl"></div>
+              <div class="choice-row" id="coinChoices">
+                <button class="choice active" data-side="heads">Heads</button>
+                <button class="choice" data-side="tails">Tails</button>
+              </div>
+              <button class="btn btn-primary arcade-go" id="coinFlipBtn">Flip the coin</button>
+              <p class="tiny">50/50 odds, pays 1.9×. House edge: 5%.</p>
+              <div class="arcade-history" id="coinHistory"><span class="empty-note">No flips yet.</span></div>
+            </aside>
+          </section>
+
+          <!-- lucky wheel -->
+          <section class="arcade-panel" data-arcade-panel="wheel">
+            <div class="arcade-play panel">
+              <div class="mini-wheel-wrap">
+                <div class="mini-wheel-pointer"></div>
+                <div class="mini-wheel" id="luckyWheel"></div>
+                <div class="mini-wheel-hub">◆</div>
+              </div>
+              <div class="arcade-result" id="wheelResult" aria-live="polite">Give it a spin.</div>
+            </div>
+            <aside class="arcade-actions panel">
+              <div class="bet-control" id="wheelBetControl"></div>
+              <button class="btn btn-primary arcade-go" id="wheelSpinBtn">Spin the wheel</button>
+              <p class="tiny">Average return 90%. The 4× slice is real.</p>
+              <div class="arcade-history" id="wheelHistory"><span class="empty-note">No spins yet.</span></div>
+            </aside>
+          </section>
+
+          <!-- plinko -->
+          <section class="arcade-panel" data-arcade-panel="plinko">
+            <div class="arcade-play panel plinko-play">
+              <canvas id="plinkoCanvas"></canvas>
+              <div class="plinko-flash" id="plinkoFlash" aria-live="polite"></div>
+            </div>
+            <aside class="arcade-actions panel">
+              <div class="bet-control" id="plinkoBetControl"></div>
+              <button class="btn btn-primary arcade-go" id="plinkoDropBtn">Drop balls</button>
+              <p class="tiny">Drop as many as you like. Nine buckets, 95% average return, 8× edges.</p>
+              <div class="arcade-history" id="plinkoHistory"><span class="empty-note">No drops yet.</span></div>
+            </aside>
+          </section>
+
+          <!-- vault bird -->
+          <section class="arcade-panel" data-arcade-panel="bird">
+            <div class="arcade-cabinet panel">
+              <div class="cabinet-marquee">VAULT BIRD <span>ticket cap 300 / day</span></div>
+              <div class="arcade-screen">
+                <canvas id="birdCanvas" width="480" height="640"></canvas>
+                <div class="arcade-overlay" id="birdOverlay">
+                  <div id="birdOverlayContent">
+                    <span class="eyebrow">Cabinet</span>
+                    <h2>Vault Bird</h2>
+                    <p>Unlock the cabinet in the boutique.</p>
+                    <button class="btn btn-primary" data-go="shop">Visit boutique</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <aside class="arcade-side panel">
+              <h3>Vault Bird</h3>
+              <p class="muted">Guide the vault bird through the columns. Every pipe is 10 chips, up to 300 a day.</p>
+              <div class="arcade-stats">
+                <div><span>High score</span><b id="birdHigh">0</b></div>
+                <div><span>Earned today</span><b id="birdEarned">0 / 300</b></div>
+              </div>
+              <button class="btn btn-primary" id="birdPlayBtn">Play</button>
+              <button class="btn btn-ghost hidden" id="birdShopBtn" data-go="shop">Unlock in boutique</button>
+              <p class="tiny">Space, click or tap to flap. Pipes pay 10 chips each.</p>
+            </aside>
+          </section>
+
+          <!-- vault breaker -->
+          <section class="arcade-panel" data-arcade-panel="breaker">
+            <div class="arcade-play panel classic-play">
+              <div class="classic-screen">
+                <canvas id="breakerCanvas" width="720" height="480"></canvas>
+                <div class="arcade-overlay" id="breakerOverlay">
+                  <div id="breakerOverlayContent">
+                    <span class="eyebrow">Cabinet</span>
+                    <h2>Vault Breaker</h2>
+                    <p>Clear the vault wall with one chip and three lives.</p>
+                    <button class="btn btn-primary" data-classic-play="breaker">Play</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <aside class="arcade-actions panel">
+              <h3>Vault Breaker</h3>
+              <p class="muted">Break the wall, keep the chip alive. Mouse, touch or arrow keys.</p>
+              <div class="arcade-stats">
+                <div><span>High score</span><b id="breakerHigh">0</b></div>
+                <div><span>Tickets today</span><b id="breakerEarned">0 / 300</b></div>
+              </div>
+              <button class="btn btn-primary arcade-go" data-classic-play="breaker">Play</button>
+              <p class="tiny">3 chips per brick. Shared 300-chip daily classic cap.</p>
+            </aside>
+          </section>
+
+          <!-- neon serpent -->
+          <section class="arcade-panel" data-arcade-panel="snake">
+            <div class="arcade-play panel classic-play">
+              <div class="classic-screen snake-screen">
+                <canvas id="snakeCanvas" width="600" height="600"></canvas>
+                <div class="arcade-overlay" id="snakeOverlay">
+                  <div id="snakeOverlayContent">
+                    <span class="eyebrow">Cabinet</span>
+                    <h2>Neon Serpent</h2>
+                    <p>Eat the gems. Don’t bite yourself.</p>
+                    <button class="btn btn-primary" data-classic-play="snake">Play</button>
+                  </div>
+                </div>
+              </div>
+              <div class="dpad" id="snakeDpad">
+                <button data-dir="up" aria-label="Up">▲</button>
+                <button data-dir="left" aria-label="Left">◀</button>
+                <button data-dir="down" aria-label="Down">▼</button>
+                <button data-dir="right" aria-label="Right">▶</button>
+              </div>
+            </div>
+            <aside class="arcade-actions panel">
+              <h3>Neon Serpent</h3>
+              <p class="muted">Eat gems, grow longer, don’t hit the wall or yourself. Arrow keys, WASD or the pad.</p>
+              <div class="arcade-stats">
+                <div><span>High score</span><b id="snakeHigh">0</b></div>
+                <div><span>Tickets today</span><b id="snakeEarned">0 / 300</b></div>
+              </div>
+              <button class="btn btn-primary arcade-go" data-classic-play="snake">Play</button>
+              <p class="tiny">8 chips per gem. Shared daily cap.</p>
+            </aside>
+          </section>
+        </div>
+      </section>
+      <!-- ============ BOUTIQUE ============ -->
+      <section class="view" id="view-shop">
+        <div class="view-head">
+          <div><span class="eyebrow">Spend it well</span><h1>Boutique</h1></div>
+          <div class="wallet-chip"><svg class="icon"><use href="#i-chip"/></svg><b id="shopBalance">1,000</b></div>
+        </div>
+        <div class="loadout-strip panel" id="loadoutStrip"></div>
+        <p class="view-lede">Unlocks that change how the night feels. Effects, themes, arcade cabinets and a few honest advantages.</p>
+        <div class="shop-filters" id="shopFilters"></div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </section>
+
+      <!-- ============ ACHIEVEMENTS ============ -->
+      <section class="view" id="view-achievements">
+        <div class="view-head">
+          <div><span class="eyebrow">Proof of a good night</span><h1>Achievements</h1></div>
+          <div class="rule-chip" id="achCount">0 / 21 earned</div>
+        </div>
+        <div class="ach-grid" id="achGrid"></div>
+      </section>
+
+      <!-- ============ STATS ============ -->
+      <section class="view" id="view-stats">
+        <div class="view-head">
+          <div><span class="eyebrow">The receipts</span><h1>Your numbers</h1></div>
+          <div class="rule-chip" id="statsLevelChip">Level 1</div>
+        </div>
+        <div class="panel rank-track-panel">
+          <div class="panel-head"><h3>Vault ranks</h3><span class="tiny" id="rankCurrentLabel"></span></div>
+          <div id="rankTrack"></div>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="panel danger-zone">
+          <div><h3>Start fresh</h3><p class="muted">Wipe your chips, unlocks and achievements. This cannot be undone.</p></div>
+          <button class="btn btn-danger" id="resetBtn">Reset progress</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
