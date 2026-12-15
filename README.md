@@ -1,1 +1,1 @@
-just download and open index
+just download, unzip, and open index
